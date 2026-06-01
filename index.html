@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Trực Quan Thuật Toán Boyer-Moore</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .font-mono {
+            font-family: 'Fira Code', monospace;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-lg font-bold shadow-lg shadow-indigo-500/20">BM</div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight">Boyer-Moore Visualizer</h1>
+                    <p class="text-xs text-slate-400">Công cụ mô phỏng trực quan thuật toán tìm kiếm chuỗi</p>
+                </div>
+            </div>
+            <div class="flex gap-2 text-xs">
+                <span class="px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Khớp trùng</span>
+                <span class="px-2 py-1 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 font-medium">Bất đồng</span>
+                <span class="px-2 py-1 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 font-medium">Đang xét</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Panel: Inputs & Preprocessing Tables -->
+        <section class="lg:col-span-4 space-y-6">
+
+            <!-- Input Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                <h2 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">Tham số đầu vào</h2>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1" for="inputText">Văn bản gốc (Text)</label>
+                        <input id="inputText" type="text" value="ABAAABCDABC" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 font-mono" placeholder="Nhập văn bản tìm kiếm...">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1" for="inputPattern">Chuỗi mẫu cần tìm (Pattern)</label>
+                        <input id="inputPattern" type="text" value="ABC" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500 font-mono" placeholder="Nhập chuỗi mẫu...">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-2">Chọn nhanh ví dụ mẫu (Presets)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="loadPreset('ABAAABCDABC', 'ABC')" class="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 rounded text-slate-300 border border-slate-700 transition">Ví dụ cơ bản</button>
+                            <button onclick="loadPreset('CGTGCCTACTTACTTAC', 'CTTACTTAC')" class="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 rounded text-slate-300 border border-slate-700 transition">Gen (DNA)</button>
+                            <button onclick="loadPreset('AAAAAABAAAAAA', 'AAB')" class="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 rounded text-slate-300 border border-slate-700 transition">Dịch chuyển dài</button>
+                            <button onclick="loadPreset('ANPANMAN', 'MAN')" class="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 rounded text-slate-300 border border-slate-700 transition">Trùng lặp hậu tố</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preprocessing Tables -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl space-y-4">
+                <h2 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider">Bảng Tiền Xử Lý</h2>
+
+                <!-- Bad Character Table -->
+                <div>
+                    <h3 class="text-xs font-semibold text-slate-300 mb-2 flex justify-between">
+                        <span>Quy tắc Ký tự Xấu (Bad Character)</span>
+                        <span class="text-[10px] text-slate-500">(Vị trí xuất hiện cuối cùng)</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-center text-xs font-mono border-collapse" id="badCharTable">
+                            <thead>
+                                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                                    <th class="p-2 border border-slate-800">Ký tự</th>
+                                    <th class="p-2 border border-slate-800">Chỉ số cuối</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Good Suffix Table -->
+                <div class="pt-2 border-t border-slate-800">
+                    <h3 class="text-xs font-semibold text-slate-300 mb-2 flex justify-between">
+                        <span>Quy tắc Hậu tố Tốt (Good Suffix)</span>
+                        <span class="text-[10px] text-slate-500">(Bước dịch chuyển tương ứng)</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-center text-xs font-mono border-collapse" id="goodSuffixTable">
+                            <thead>
+                                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+                                    <th class="p-2 border border-slate-800">Vị trí (i)</th>
+                                    <th class="p-2 border border-slate-800">Hậu tố</th>
+                                    <th class="p-2 border border-slate-800">Dịch chuyển</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Panel: Visualization & Controls -->
+        <section class="lg:col-span-8 space-y-6">
+
+            <!-- Controls Toolbar -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-xl">
+                <div class="flex items-center gap-2">
+                    <button id="btnPrev" onclick="prevStep()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed" title="Bước trước">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <button id="btnPlay" onclick="togglePlay()" class="p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition" title="Tự động chạy/Tạm dừng">
+                        <span id="playIcon">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        </span>
+                    </button>
+                    <button id="btnNext" onclick="nextStep()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition disabled:opacity-40 disabled:cursor-not-allowed" title="Bước sau">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                    <button id="btnReset" onclick="resetSim()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition" title="Đặt lại">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 15H16"/></svg>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-4 flex-1 sm:flex-initial">
+                    <div class="flex items-center gap-2 text-xs text-slate-400 w-full sm:w-auto">
+                        <span>Tốc độ:</span>
+                        <input id="speedRange" type="range" min="200" max="2000" step="100" value="800" class="w-full sm:w-28 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500">
+                    </div>
+                    <div class="text-xs bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 whitespace-nowrap">
+                        Bước: <span id="currentStepText" class="font-mono text-indigo-400">0/0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visualization Canvas -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl space-y-6 overflow-hidden">
+                <h2 class="text-sm font-semibold text-slate-300 mb-2">Trạng thái so khớp thời gian thực</h2>
+
+                <div class="overflow-x-auto py-4">
+                    <div class="min-w-max space-y-4">
+
+                        <!-- Text Row -->
+                        <div class="flex items-center">
+                            <div class="w-20 text-xs font-semibold text-slate-400 uppercase tracking-wider">Text:</div>
+                            <div id="textRow" class="flex gap-1.5">
+                                <!-- Dynamic characters -->
+                            </div>
+                        </div>
+
+                        <!-- Pattern Row -->
+                        <div class="flex items-center">
+                            <div class="w-20 text-xs font-semibold text-slate-400 uppercase tracking-wider">Pattern:</div>
+                            <div id="patternRow" class="flex gap-1.5 transition-all duration-300">
+                                <!-- Dynamic shifted characters -->
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Explanation & Logs -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                <h2 class="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-3">Giải thích từng bước</h2>
+                <div id="explanationBox" class="bg-slate-950 border border-slate-800 rounded-lg p-4 min-h-[100px] flex items-start gap-3">
+                    <div class="bg-indigo-500/10 text-indigo-400 p-2 rounded-lg mt-0.5" id="infoIcon">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div class="text-sm space-y-2 text-slate-300">
+                        <p id="explanationText">Nhấp vào nút <strong class="text-indigo-400">Next Step</strong> hoặc nút <strong class="text-indigo-400">Play</strong> để bắt đầu quá trình so khớp và dịch chuyển.</p>
+                        <div id="formulaDetail" class="hidden text-xs text-slate-400 bg-slate-900/50 p-2.5 rounded border border-slate-800/80 font-mono">
+                            <!-- Formula values go here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950/50 py-4 text-center text-xs text-slate-500">
+        Demo thuật toán Boyer-Moore trực quan hóa nguyên lý so khớp chuỗi.
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        let textVal = '';
+        let patternVal = '';
+        let badCharMap = {};
+        let goodSuffixArr = [];
+        let steps = [];
+        let currentStepIdx = 0;
+        let playInterval = null;
+
+        // Init loads
+        window.addEventListener('load', () => {
+            initSimulation();
+            document.getElementById('inputText').addEventListener('input', initSimulation);
+            document.getElementById('inputPattern').addEventListener('input', initSimulation);
+        });
+
+        function loadPreset(t, p) {
+            document.getElementById('inputText').value = t;
+            document.getElementById('inputPattern').value = p;
+            initSimulation();
+        }
+
+        function initSimulation() {
+            stopPlay();
+            textVal = document.getElementById('inputText').value;
+            patternVal = document.getElementById('inputPattern').value;
+
+            if (patternVal.length === 0 || textVal.length === 0 || patternVal.length > textVal.length) {
+                document.getElementById('textRow').innerHTML = '<span class="text-rose-500 text-xs py-2">Dữ liệu không hợp lệ. Chuỗi mẫu phải ngắn hơn văn bản gốc.</span>';
+                document.getElementById('patternRow').innerHTML = '';
+                steps = [];
+                updateControls();
+                return;
+            }
+
+            // Preprocess tables
+            buildBadCharTable();
+            buildGoodSuffixTable();
+
+            // Build visualizer steps
+            generateBoyerMooreSteps();
+
+            currentStepIdx = 0;
+            renderStep(0);
+            updateControls();
+        }
+
+        // --- Boyer Moore Preprocessing ---
+
+        function buildBadCharTable() {
+            badCharMap = {};
+            const m = patternVal.length;
+            // Default shift value for unlisted chars is -1 inside standard formula
+            for (let i = 0; i < m; i++) {
+                badCharMap[patternVal[i]] = i;
+            }
+
+            // Render BC Table
+            const tbody = document.querySelector('#badCharTable tbody');
+            tbody.innerHTML = '';
+
+            // Show all characters inside the pattern
+            const uniqueChars = [...new Set(patternVal)];
+            uniqueChars.forEach(char => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-900/40 border-b border-slate-800/50';
+                tr.innerHTML = `
+                    <td class="p-1.5 border border-slate-800 text-amber-400 font-bold">'${char}'</td>
+                    <td class="p-1.5 border border-slate-800">${badCharMap[char]}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function buildGoodSuffixTable() {
+            const m = patternVal.length;
+            const suff = new Array(m);
+            goodSuffixArr = new Array(m + 1);
+
+            // Calculate suffixes
+            suff[m - 1] = m;
+            let g = m - 1;
+            let f = 0;
+            for (let i = m - 2; i >= 0; --i) {
+                if (i > g && suff[i + m - 1 - f] < i - g) {
+                    suff[i] = suff[i + m - 1 - f];
+                } else {
+                    if (i < g) g = i;
+                    f = i;
+                    while (g >= 0 && patternVal[g] === patternVal[g + m - 1 - f]) {
+                        --g;
+                    }
+                    suff[i] = f - g;
+                }
+            }
+
+            // Initialize shifts
+            for (let i = 0; i <= m; i++) {
+                goodSuffixArr[i] = m;
+            }
+
+            let j = 0;
+            for (let i = m - 1; i >= -1; i--) {
+                if (i === -1 || suff[i] === i + 1) {
+                    while (j < m - 1 - i) {
+                        if (goodSuffixArr[j] === m) {
+                            goodSuffixArr[j] = m - 1 - i;
+                        }
+                        j++;
+                    }
+                }
+            }
+
+            for (let i = 0; i < m - 1; i++) {
+                goodSuffixArr[m - 1 - suff[i]] = m - 1 - i;
+            }
+
+            // Render GS Table
+            const tbody = document.querySelector('#goodSuffixTable tbody');
+            tbody.innerHTML = '';
+            for (let i = 0; i < m; i++) {
+                const suffixString = patternVal.slice(i + 1) || 'ε';
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-900/40 border-b border-slate-800/50';
+                tr.innerHTML = `
+                    <td class="p-1.5 border border-slate-800 text-slate-400">${i}</td>
+                    <td class="p-1.5 border border-slate-800 text-indigo-400 font-medium">${suffixString}</td>
+                    <td class="p-1.5 border border-slate-800">${goodSuffixArr[i]}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // --- Step Generator Engine ---
+
+        function generateBoyerMooreSteps() {
+            steps = [];
+            const n = textVal.length;
+            const m = patternVal.length;
+            let s = 0; // Shift amount
+
+            while (s <= n - m) {
+                let j = m - 1;
+
+                // Push initial match state for this alignment
+                steps.push({
+                    s: s,
+                    j: j,
+                    type: 'ALIGN',
+                    matched: [],
+                    mismatchIdx: -1,
+                    desc: `Căn mẫu khớp tại vị trí <strong>${s}</strong>. Kiểm tra các ký tự từ phải sang trái.`,
+                    formula: null
+                });
+
+                while (j >= 0 && patternVal[j] === textVal[s + j]) {
+                    const currentlyMatched = Array.from({
+                        length: m - 1 - j + 1
+                    }, (_, k) => m - 1 - k);
+                    steps.push({
+                        s: s,
+                        j: j,
+                        type: 'COMPARE_MATCH',
+                        matched: currentlyMatched,
+                        mismatchIdx: -1,
+                        desc: `Ký tự trùng khớp: <strong class="text-emerald-400">'${patternVal[j]}'</strong> tại chỉ số mẫu <span class="font-mono">${j}</span> (vị trí văn bản <span class="font-mono">${s + j}</span>).`,
+                        formula: null
+                    });
+                    j--;
+                }
+
+                if (j < 0) {
+                    // Match found!
+                    // Shift based on Good Suffix rule
+                    const gsShift = goodSuffixArr[0];
+                    const bcChar = s + m < n ? textVal[s + m] : '';
+                    const bcVal = bcChar !== '' ? (badCharMap[bcChar] !== undefined ? badChar[bcChar] : -1) : -1;
+                    const bcShift = m - bcVal;
+                    const actualShift = Math.max(gsShift, bcShift);
+
+                    steps.push({
+                        s: s,
+                        j: 0,
+                        type: 'FOUND',
+                        matched: Array.from({
+                            length: m
+                        }, (_, k) => k),
+                        mismatchIdx: -1,
+                        desc: `<span class="text-emerald-400 font-semibold">Tìm thấy chuỗi mẫu trùng khớp hoàn toàn</span> tại vị trí văn bản <strong>${s}</strong>!`,
+                        formula: {
+                            label: 'Tiến hành dịch mẫu sau khi trùng khớp:',
+                            bc: `Ký tự xấu sau mẫu: BC_Shift = ${bcShift}`,
+                            gs: `Hậu tố tốt: GS_Shift = ${gsShift}`,
+                            result: `Dịch chuyển = max(${bcShift}, ${gsShift}) = ${actualShift}`
+                        },
+                        shiftAmt: actualShift
+                    });
+                    s += actualShift;
+                } else {
+                    // Mismatch occured
+                    const mismatchChar = textVal[s + j];
+                    const bcVal = badCharMap[mismatchChar] !== undefined ? badCharMap[mismatchChar] : -1;
+                    const bcShift = j - bcVal;
+
+                    const gsShift = goodSuffixArr[j];
+                    const actualShift = Math.max(bcShift, gsShift);
+                    const finalShift = actualShift < 1 ? 1 : actualShift;
+
+                    steps.push({
+                        s: s,
+                        j: j,
+                        type: 'MISMATCH',
+                        matched: Array.from({
+                            length: m - 1 - j
+                        }, (_, k) => m - 1 - k),
+                        mismatchIdx: j,
+                        mismatchChar: mismatchChar,
+                        desc: `Bất đồng khớp tại vị trí mẫu <span class="font-mono text-rose-400">${j}</span>: ký tự cần tìm là <strong class="text-emerald-400">'${patternVal[j]}'</strong>, thực tế là <strong class="text-rose-400">'${mismatchChar}'</strong>.`,
+                        formula: {
+                            label: `Phép tính dịch chuyển tại vị trí ${j}:`,
+                            bc: `Quy tắc Ký tự Xấu: j - LastOccur('${mismatchChar}') = ${j} - (${bcVal}) = ${bcShift}`,
+                            gs: `Quy tắc Hậu tố Tốt: GS_Shift(${j}) = ${gsShift}`,
+                            result: `Dịch chuyển thực tế = max(${bcShift}, ${gsShift}) = ${finalShift}`
+                        },
+                        shiftAmt: finalShift
+                    });
+                    s += finalShift;
+                }
+            }
+
+            steps.push({
+                s: s,
+                j: -1,
+                type: 'END',
+                matched: [],
+                mismatchIdx: -1,
+                desc: `<strong>Quá trình tìm kiếm kết thúc.</strong> Đã kiểm tra hết văn bản.`,
+                formula: null
+            });
+        }
+
+        // --- Render UI ---
+
+        function renderStep(idx) {
+            if (steps.length === 0) return;
+            const step = steps[idx];
+
+            // 1. Render Text Row
+            const textRow = document.getElementById('textRow');
+            textRow.innerHTML = '';
+            for (let i = 0; i < textVal.length; i++) {
+                const charBox = document.createElement('div');
+                charBox.className = `w-9 h-9 flex items-center justify-center font-mono text-sm font-bold border rounded transition-all duration-200 flex-shrink-0`;
+                charBox.innerText = textVal[i];
+
+                // Set style based on current step
+                let stateClass = 'bg-slate-900 border-slate-800 text-slate-300';
+
+                if (step.type !== 'END') {
+                    const relativeIdx = i - step.s;
+                    if (relativeIdx >= 0 && relativeIdx < patternVal.length) {
+                        if (relativeIdx === step.j && step.type === 'COMPARE_MATCH') {
+                            stateClass = 'bg-blue-600/20 border-blue-500 text-blue-300 shadow-md shadow-blue-500/10 scale-105';
+                        } else if (relativeIdx === step.mismatchIdx) {
+                            stateClass = 'bg-rose-600/20 border-rose-500 text-rose-400 scale-105';
+                        } else if (step.matched.includes(relativeIdx)) {
+                            stateClass = 'bg-emerald-600/20 border-emerald-500 text-emerald-400';
+                        } else {
+                            stateClass = 'bg-slate-800 border-slate-700 text-slate-200';
+                        }
+                    }
+                }
+                charBox.className += ` ${stateClass}`;
+                textRow.appendChild(charBox);
+            }
+
+            // 2. Render Pattern Row with leading offsets
+            const patternRow = document.getElementById('patternRow');
+            patternRow.innerHTML = '';
+
+            if (step.type !== 'END') {
+                // Add spacer elements to shift pattern
+                for (let i = 0; i < step.s; i++) {
+                    const spacer = document.createElement('div');
+                    spacer.className = 'w-9 h-9 flex-shrink-0'; // Same size as text block, empty
+                    patternRow.appendChild(spacer);
+                }
+
+                // Add pattern character cards
+                for (let i = 0; i < patternVal.length; i++) {
+                    const charBox = document.createElement('div');
+                    charBox.className = `w-9 h-9 flex items-center justify-center font-mono text-sm font-bold border rounded transition-all duration-200 flex-shrink-0`;
+                    charBox.innerText = patternVal[i];
+
+                    let stateClass = 'bg-slate-800 border-slate-700 text-slate-300';
+                    if (i === step.j && step.type === 'COMPARE_MATCH') {
+                        stateClass = 'bg-blue-600 text-white border-blue-400 scale-105 shadow-lg shadow-blue-600/30';
+                    } else if (i === step.mismatchIdx) {
+                        stateClass = 'bg-rose-600 text-white border-rose-400 scale-105 shadow-lg shadow-rose-600/30';
+                    } else if (step.matched.includes(i)) {
+                        stateClass = 'bg-emerald-600 text-white border-emerald-400';
+                    }
+
+                    charBox.className += ` ${stateClass}`;
+                    patternRow.appendChild(charBox);
+                }
+            }
+
+            // 3. Render description & formulas
+            document.getElementById('explanationText').innerHTML = step.desc;
+            const formulaDetail = document.getElementById('formulaDetail');
+
+            if (step.formula) {
+                formulaDetail.classList.remove('hidden');
+                formulaDetail.innerHTML = `
+                    <p class="font-semibold text-slate-300 mb-1">${step.formula.label}</p>
+                    <p class="pl-2">➔ ${step.formula.bc}</p>
+                    <p class="pl-2">➔ ${step.formula.gs}</p>
+                    <p class="pl-2 text-indigo-400 font-bold mt-1">➔ ${step.formula.result}</p>
+                `;
+            } else {
+                formulaDetail.classList.add('hidden');
+            }
+
+            // Update step indicator
+            document.getElementById('currentStepText').innerText = `${idx + 1} / ${steps.length}`;
+        }
+
+        function updateControls() {
+            const btnPrev = document.getElementById('btnPrev');
+            const btnNext = document.getElementById('btnNext');
+
+            btnPrev.disabled = (currentStepIdx === 0 || steps.length === 0);
+            btnNext.disabled = (currentStepIdx >= steps.length - 1 || steps.length === 0);
+        }
+
+        // --- Controls Navigation ---
+
+        function nextStep() {
+            if (currentStepIdx < steps.length - 1) {
+                currentStepIdx++;
+                renderStep(currentStepIdx);
+                updateControls();
+            } else {
+                stopPlay();
+            }
+        }
+
+        function prevStep() {
+            if (currentStepIdx > 0) {
+                currentStepIdx--;
+                renderStep(currentStepIdx);
+                updateControls();
+            }
+        }
+
+        function resetSim() {
+            stopPlay();
+            currentStepIdx = 0;
+            renderStep(0);
+            updateControls();
+        }
+
+        function togglePlay() {
+            if (playInterval) {
+                stopPlay();
+            } else {
+                const speed = document.getElementById('speedRange').value;
+                const playIcon = document.getElementById('playIcon');
+                playIcon.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+                document.getElementById('btnPlay').className = "p-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg transition";
+
+                playInterval = setInterval(() => {
+                    if (currentStepIdx < steps.length - 1) {
+                        nextStep();
+                    } else {
+                        stopPlay();
+                    }
+                }, speed);
+            }
+        }
+
+        function stopPlay() {
+            if (playInterval) {
+                clearInterval(playInterval);
+                playInterval = null;
+            }
+            const playIcon = document.getElementById('playIcon');
+            playIcon.innerHTML = `<svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>`;
+            document.getElementById('btnPlay').className = "p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition";
+        }
+
+        // Realtime speed update if playing
+        document.getElementById('speedRange').addEventListener('input', () => {
+            if (playInterval) {
+                stopPlay();
+                togglePlay();
+            }
+        });
+    </script>
+</body>
+
+</html>
